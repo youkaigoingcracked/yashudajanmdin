@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Secret Santa 🎅</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#12091a; --wine:#5c0f23; --pine:#0e3b2c; --cream:#fff6e5; --gold:#f5c451; --berry:#d6283f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Nunito",system-ui,sans-serif; color:var(--cream);
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(245,196,81,.28), transparent 55%),
+      linear-gradient(160deg, var(--wine) 0%, var(--night) 48%, var(--pine) 100%);
+    background-attachment:fixed;
+    padding:clamp(16px,4vw,48px); position:relative; overflow-x:hidden;
+  }
+  canvas#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  main{position:relative;z-index:1;max-width:880px;margin:0 auto;text-align:center}
+  .lights{display:flex;justify-content:center;gap:clamp(14px,4vw,34px);margin:0 0 6px;padding:0;list-style:none}
+  .lights li{width:12px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:glow 2.4s ease-in-out infinite}
+  .lights li:nth-child(4n+1){background:#ff4d5e;box-shadow:0 0 14px #ff4d5e}
+  .lights li:nth-child(4n+2){background:#f5c451;box-shadow:0 0 14px #f5c451;animation-delay:.6s}
+  .lights li:nth-child(4n+3){background:#4ddc8c;box-shadow:0 0 14px #4ddc8c;animation-delay:1.2s}
+  .lights li:nth-child(4n){background:#6cb8ff;box-shadow:0 0 14px #6cb8ff;animation-delay:1.8s}
+  @keyframes glow{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{font-family:"Mountains of Christmas",Georgia,serif;font-size:clamp(2.6rem,9vw,5rem);margin:.2em 0 .1em;color:var(--cream);text-shadow:0 3px 0 var(--berry),0 0 30px rgba(245,196,81,.35)}
+  .brand{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,24px);flex-wrap:wrap;margin:.2em 0 .1em}
+  .brand h1{margin:0}
+  .logo{width:clamp(72px,16vw,110px);height:clamp(72px,16vw,110px);border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 0 0 4px var(--berry),0 8px 26px rgba(0,0,0,.5)}
+  .sub{font-size:1.1rem;max-width:34em;margin:0 auto 2rem;opacity:.9;line-height:1.55}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}
+  .gift{
+    background:rgba(255,246,229,.07);border:2px solid rgba(255,246,229,.18);border-radius:20px;
+    padding:16px 10px 14px;color:inherit;font:inherit;cursor:pointer;backdrop-filter:blur(4px);
+    transition:transform .2s,border-color .2s,background .2s;
+  }
+  .gift:hover,.gift:focus-visible{transform:translateY(-6px) rotate(-1.5deg);border-color:var(--gold);background:rgba(255,246,229,.13);outline:none}
+  .gift svg{width:84px;height:84px;display:block;margin:0 auto 8px}
+  .gift span{font-weight:800;font-size:1.15rem;text-transform:capitalize}
+  .gift[disabled]{opacity:.35;cursor:not-allowed;transform:none}
+  .gift.mine{opacity:1;border-color:var(--gold);cursor:default}
+  .note{margin-top:2rem;font-size:.95rem;opacity:.75}
+  /* reveal modal */
+  dialog{border:none;border-radius:26px;padding:0;max-width:min(92vw,430px);width:100%;background:transparent;color:var(--cream)}
+  dialog::backdrop{background:rgba(10,4,16,.75);backdrop-filter:blur(3px)}
+  .card{background:linear-gradient(160deg,#7a1630,#3a0d1c);border:3px solid var(--gold);border-radius:26px;padding:34px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .card h2{font-family:"Mountains of Christmas",Georgia,serif;font-size:2rem;margin:0 0 10px}
+  .card p{margin:0 0 20px;line-height:1.5}
+  .target{font-family:"Mountains of Christmas",Georgia,serif;font-size:clamp(2.6rem,12vw,3.8rem);color:var(--gold);text-transform:capitalize;margin:10px 0 22px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.2) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+  .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  button.b{font:inherit;font-weight:800;padding:12px 22px;border-radius:999px;border:2px solid var(--gold);cursor:pointer;background:var(--gold);color:#3a0d1c}
+  button.b.ghost{background:transparent;color:var(--cream);border-color:rgba(255,246,229,.4)}
+  button.b:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <ul class="lights" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ul>
+  <div class="brand"><img class="logo" alt="Secret Santa logo" src="data:image/jpeg;base64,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"><h1>Secret Santa</h1></div>
+  <p class="sub">Find your name below and tap your present to see who you're buying a gift for. You can only open one, so make sure it's yours, and keep it secret!</p>
+  <div class="grid" id="grid"></div>
+  <p class="note" id="note"></p>
+</main>
+
+<dialog id="dlg"><div class="card" id="card"></div></dialog>
+
+<script>
+(function(){
+  var NAMES = ["nabiha","vasvi","yash","ismat","anurag","anshul","nurdaulat","haroon","dori"];
+  var DATA = "eyJkb3JpIjogImFudXJhZyIsICJhbnVyYWciOiAiYW5zaHVsIiwgImFuc2h1bCI6ICJ5YXNoIiwgInlhc2giOiAibmFiaWhhIiwgIm5hYmloYSI6ICJpc21hdCIsICJpc21hdCI6ICJ2YXN2aSIsICJ2YXN2aSI6ICJudXJkYXVsYXQiLCAibnVyZGF1bGF0IjogImhhcm9vbiIsICJoYXJvb24iOiAiZG9yaSJ9"; // encoded draw: each name is given exactly once, nobody gets themselves
+  var MAP = JSON.parse(atob(DATA));
+  var KEY = "secretSantaIdentity";
+  var COLORS = [["#d6283f","#f5c451"],["#1f8a5b","#ff4d5e"],["#2f6fd6","#f5c451"],["#f5c451","#d6283f"],["#8e3bd1","#4ddc8c"],["#e8683a","#fff6e5"],["#0e9aa7","#f5c451"],["#c2185b","#fff6e5"],["#3b8f3b","#f5c451"]];
+
+  function store(v){ try{ if(v===undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY,v);}catch(e){ return null; } }
+  var me = store();
+
+  function giftSvg(i){
+    var c = COLORS[i % COLORS.length];
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">'+
+      '<rect x="14" y="40" width="72" height="48" rx="6" fill="'+c[0]+'"/>'+
+      '<rect x="8" y="30" width="84" height="16" rx="6" fill="'+c[0]+'" stroke="rgba(0,0,0,.25)" stroke-width="2"/>'+
+      '<rect x="44" y="30" width="12" height="58" fill="'+c[1]+'"/>'+
+      '<path d="M50 30 C30 8 12 18 28 30 Z" fill="'+c[1]+'"/>'+
+      '<path d="M50 30 C70 8 88 18 72 30 Z" fill="'+c[1]+'"/>'+
+      '<circle cx="50" cy="29" r="6" fill="'+c[1]+'" stroke="rgba(0,0,0,.25)" stroke-width="2"/></svg>';
+  }
+
+  var grid = document.getElementById("grid"), note = document.getElementById("note");
+  var dlg = document.getElementById("dlg"), card = document.getElementById("card");
+
+  function render(){
+    grid.innerHTML = "";
+    NAMES.forEach(function(n,i){
+      var b = document.createElement("button");
+      b.className = "gift"; b.type = "button";
+      b.innerHTML = giftSvg(i) + "<span>"+n+"</span>";
+      b.setAttribute("aria-label","I am "+n);
+      if(me){
+        if(me===n){ b.classList.add("mine"); b.onclick = function(){ showResult(n); }; }
+        else { b.disabled = true; }
+      } else {
+        b.onclick = function(){ confirmId(n); };
+      }
+      grid.appendChild(b);
+    });
+    note.textContent = me ? "You've already opened your present. Tap it again to see your name one more time." : "";
+  }
+
+  function confirmId(n){
+    card.innerHTML = '<h2>Are you '+n+'?</h2><p>Once you open this present, it can’t be switched to someone else on this device.</p>'+
+      '<div class="btns"><button class="b" id="yes">Yes, open it 🎁</button><button class="b ghost" id="no">Not me</button></div>';
+    document.getElementById("yes").onclick = function(){ me = n; store(n); render(); showResult(n); };
+    document.getElementById("no").onclick = function(){ dlg.close(); };
+    if(!dlg.open) dlg.showModal();
+  }
+
+  function showResult(n){
+    card.innerHTML = '<h2>Hi '+n+'! 🎄</h2><p>You are the Secret Santa for</p><div class="target">'+MAP[n]+'</div>'+
+      '<p>Shhh, tell nobody!</p><div class="btns"><button class="b" id="ok">Got it</button></div>';
+    document.getElementById("ok").onclick = function(){ dlg.close(); };
+    if(!dlg.open) dlg.showModal();
+  }
+  render();
+
+  /* snow */
+  var cv = document.getElementById("snow"), ctx = cv.getContext("2d"), flakes = [], W, H;
+  function size(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  size(); addEventListener("resize", size);
+  for(var i=0;i<110;i++) flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*3+1,v:Math.random()*1+.4,s:Math.random()*Math.PI*2});
+  function tick(){
+    ctx.clearRect(0,0,W,H); ctx.fillStyle="rgba(255,255,255,.85)";
+    flakes.forEach(function(f){
+      f.y += f.v; f.s += .01; f.x += Math.sin(f.s)*.5;
+      if(f.y>H){ f.y=-5; f.x=Math.random()*W; }
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches) tick();
+})();
+</script>
+</body>
+</html>
